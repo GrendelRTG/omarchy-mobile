@@ -13,8 +13,8 @@ and after on [#432](https://github.com/derekross/omamobile/issues/432).
 
 ## Before anything touches the phone
 
-- The §3.1 entry for enchilada is merged, and the owner's acceptance on #432
-  covers buttons-only recovery and the EDL case below in so many words.
+- The §3.1 entry for enchilada is merged, and the owner's acceptance in
+  "The way back" below still holds.
 - The read-only radio backup is current (NOTES "2026-11-05: complete backup";
   take a fresh one after any boot of another system), and the copy of
   `sde`'s two GPT copies from 2026-11-09 is on the laptop with its SHA-256.
@@ -134,6 +134,78 @@ the phone off and on again, as in step 5.
   55). B boots again with no laptop and no try spent.
 - **Stop if:** `no`, or B marked unbootable: record the flags and ask on #432.
 - **Risk:** low.
+
+## A RAM-only bring-up boot
+
+`CMDLINE` has no `omamobile.initramfs`, so the image `bin/omamobile images`
+packs hands off to the root on `userdata`, `fastboot boot` included. For a
+bring-up boot that stays in the initramfs and mounts nothing, override the
+header's command line for that one boot, without repacking:
+
+```
+fastboot -s SERIAL --cmdline "console=tty0 panic=10 omamobile.initramfs omamobile.ufs-probe" boot "$KERNEL_OUT/images/boot.img"
+```
+
+`--cmdline` replaces the boot image header's command line in the copy
+fastboot sends; nothing on the phone is written. This ABL keeps the header's
+command line and appends its own (NOTES "2026-11-04": `root=PARTUUID=...
+skip_initramfs ro init=/init`, even on `fastboot boot`).
+
+- **Expect** (over `tools/phone-ssh`): `/proc/cmdline` holds
+  `omamobile.initramfs` and `omamobile.ufs-probe`, `findmnt` shows no
+  `userdata` mount, and `/run/ufs-probe.txt` lists the disks.
+- **Checked on this ABL:** 2026-11-28, `7.1.0-rc1-sdm845`, from slot A's
+  fastboot. The image's header already held `omamobile.initramfs`, and
+  `--cmdline` added a marker word, `omamobile.cmdline-check`. `/proc/cmdline`
+  began with exactly the `--cmdline` string, marker included, followed by
+  ABL's own arguments (`androidboot.slot_suffix=_a`, `skip_initramfs`,
+  `ro init=/init`, ...). `/proc/mounts` held no block device, and
+  `/run/ufs-probe.txt` listed 6 disks and 103 partitions.
+
+`CMDLINE` keeps `omamobile.ufs-probe`, as `boot_b`'s image of 2026-11-05 had
+it: a read-only report of every disk and partition, written to
+`/run/ufs-probe.txt`, the screen and the kernel log on each boot.
+
+## The way back
+
+The owner's acceptance, from #432 ([2026-11-10](https://github.com/derekross/omamobile/issues/432#issuecomment-6758389898)
+and [2026-11-11](https://github.com/derekross/omamobile/issues/432#issuecomment-6786088654)):
+
+> Slot A on my OnePlus 6 doesn't hold stock Android. Before I joined the
+> project, I flashed my own minimal Arch rescue there (boot_a + system_a).
+> It's my setup, not something the project did or will maintain.
+>
+> I accept that:
+>
+> - the project never writes slot A. Its tools write only boot_b, userdata,
+>   and the boot_b "successful" mark described in this entry. The
+>   bootloader's own --set-active=b changes slot A's active/priority flags,
+>   and nothing else on A;
+> - my way back is my rescue on slot A plus fastboot boot of a guarded
+>   image, not stock Android. If the rescue ever breaks, fixing it is my
+>   job, outside the project;
+> - if I ever restore stock to slot A, I'll do it myself with OnePlus's own
+>   images and record it on #432 the way you described (slot flags before
+>   and after, what I flashed and from which image, and a fresh read-only
+>   radio backup).
+>
+> abl_a and abl_b are on sde, the same disk whose partition table
+> mark-slot-b changes. So if both copies of that table were ever broken, the
+> phone couldn't load its bootloader. There would be no fastboot, no
+> fastboot boot, and no rescue on slot A, and the buttons wouldn't help. The
+> only way back would be Qualcomm's emergency download mode (EDL).
+>
+> I accept that too. If it happens, recovering the phone through EDL is my
+> job, outside the project. That most likely means OnePlus's own recovery
+> tool, which puts stock back on the whole phone and would also wipe my
+> rescue on slot A. I keep the read-only copies of sde's partition table
+> from 11-09 off the repository.
+
+**With the buttons only** (slot B won't boot, no laptop needed to get
+there): hold Volume Down + Power until fastboot shows, then from the laptop
+`fastboot -s SERIAL --set-active=a` and `fastboot -s SERIAL reboot`. The
+phone starts the rescue on slot A. ABL also falls back to A by itself once
+B's tries run out unmarked.
 
 ## If both copies are lost
 

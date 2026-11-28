@@ -530,8 +530,10 @@ PY
   # The format is the descriptor's: 2 exactly when it says INSTALL_SLOT=active
   [[ ${M[format]} == "$fmt" ]] ||
     die "manifest.json has format ${M[format]}, but the descriptor says INSTALL_SLOT=$INSTALL_SLOT (format $fmt)"
-  [[ ${M[codename]} == "$CODENAME" && ${M[product]} == "$PRODUCT" ]] ||
-    die "manifest.json is for ${M[codename]} (product ${M[product]}), but the descriptor is $CODENAME (product $PRODUCT)"
+  # The manifest's product is the codename even where the bootloader reports
+  # FASTBOOT_PRODUCT; that one is checked against the phone below
+  [[ ${M[codename]} == "$CODENAME" && ${M[product]} == "$CODENAME" ]] ||
+    die "manifest.json is for ${M[codename]} (product ${M[product]}), but the descriptor is $CODENAME"
   [[ ${M[require_unlocked_bootloader]} == true ]] || die "manifest.json must require an unlocked bootloader"
   read -ra allow <<<"$UFS_RW"
   want_writes=()
@@ -1394,14 +1396,18 @@ if ((fmt == 2)); then
   echo "Android Flash Tool, or the factory image's flash-all), from a computer. If the"
   echo "install is cut off, the phone starts no system until it runs again whole."
   echo "Slot $other, the bootloader, radio, persist, efs, modem, devinfo and vbmeta are not touched."
+elif [[ $BOOT_METHOD == android-v0 ]]; then
+  echo "userdata will be ERASED. Slot A, radio, persist, efs, modem and devinfo are"
+  echo "not written. --set-active=b is a write: the bootloader rewrites the slot flags"
+  echo "in the partition table (GPT) of ${D[UFS_RW_LUNS]:-its boot LUN}, the disk that also holds abl,"
+  echo "the bootloader itself. If both copies of that table were ever lost, the"
+  echo "phone could not start its bootloader, and only Qualcomm's EDL would bring it"
+  echo "back. Slot B starts once ABL takes it as bootable: mark it with"
+  echo "tools/mark-slot-b after its first good boot (device/$CODENAME/SLOT-B-RUNBOOK.md)."
 else
   echo "userdata will be ERASED: stock Android's data is lost, and stock Android on"
   echo "slot A will need a factory reset if you ever boot it again. Slot A itself,"
   echo "the bootloader, radio, persist, efs, modem and devinfo are not touched."
-  if [[ $BOOT_METHOD == android-v0 ]]; then
-    echo "Slot B starts once ABL takes it as bootable: mark it with tools/mark-slot-b"
-    echo "after its first good boot (device/$CODENAME/SLOT-B-RUNBOOK.md)."
-  fi
 fi
 echo
 answer=$(ask "Type the phone's codename ($CODENAME) to go ahead")

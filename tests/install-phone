@@ -867,6 +867,7 @@ expected="    would run: fastboot -s FAKE123 flash boot_b $t/images/boot.img
     would run: fastboot -s FAKE123 reboot"
 command -v img2simg >/dev/null || expected=${expected//root.simg/root.img}
 [[ $(grep 'would run:' "$t/out") == "$expected" ]] || { grep 'would run:' "$t/out"; fail "the android-v0 dry run prints exactly boot_b, userdata, set-active, reboot"; }
+grep -q -- '--set-active=b is a write' "$t/out" || fail "the android-v0 banner names the GPT write of --set-active"
 rm -f "$t/userdata.flashed"
 install --serial FAKE123 --bootloader-slots-match unreported || { cat "$t/out"; fail "an android-v0 run succeeds"; }
 want="-s FAKE123 flash boot_b $t/images/boot.img
