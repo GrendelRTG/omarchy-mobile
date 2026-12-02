@@ -155,7 +155,9 @@ skip_initramfs ro init=/init`, even on `fastboot boot`).
   `omamobile.initramfs` and `omamobile.ufs-probe`, `findmnt` shows no
   `userdata` mount, and `/run/ufs-probe.txt` lists the disks.
 - **Checked on this ABL:** 2026-11-28, `7.1.0-rc1-sdm845`, from slot A's
-  fastboot. The image's header already held `omamobile.initramfs`, and
+  fastboot. The image carried the project's shared `initramfs/init`,
+  unmodified: byte for byte the one from `dd5c93e3` (#503; git blob
+  `dfe2fca`). Its header already held `omamobile.initramfs`, and
   `--cmdline` added a marker word, `omamobile.cmdline-check`. `/proc/cmdline`
   began with exactly the `--cmdline` string, marker included, followed by
   ABL's own arguments (`androidboot.slot_suffix=_a`, `skip_initramfs`,
@@ -204,8 +206,10 @@ and [2026-11-11](https://github.com/derekross/omamobile/issues/432#issuecomment-
 **With the buttons only** (slot B won't boot, no laptop needed to get
 there): hold Volume Down + Power until fastboot shows, then from the laptop
 `fastboot -s SERIAL --set-active=a` and `fastboot -s SERIAL reboot`. The
-phone starts the rescue on slot A. ABL also falls back to A by itself once
-B's tries run out unmarked.
+phone starts the rescue on slot A. Like `--set-active=b`, this has the
+bootloader rewrite both slots' flags in `sde`'s GPT; no partition is
+written. ABL also falls back to A by itself once B's tries run out
+unmarked.
 
 ## If both copies are lost
 

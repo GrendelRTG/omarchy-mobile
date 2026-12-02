@@ -1397,9 +1397,10 @@ if ((fmt == 2)); then
   echo "install is cut off, the phone starts no system until it runs again whole."
   echo "Slot $other, the bootloader, radio, persist, efs, modem, devinfo and vbmeta are not touched."
 elif [[ $BOOT_METHOD == android-v0 ]]; then
-  echo "userdata will be ERASED. Slot A, radio, persist, efs, modem and devinfo are"
-  echo "not written. --set-active=b is a write: the bootloader rewrites the slot flags"
-  echo "in the partition table (GPT) of ${D[UFS_RW_LUNS]:-its boot LUN}, the disk that also holds abl,"
+  echo "userdata will be ERASED. Slot A's partitions, radio, persist, efs, modem and"
+  echo "devinfo are not written. --set-active=b is a write: the bootloader rewrites"
+  echo "both slots' flags (B active, A's active and priority flags too) in the"
+  echo "partition table (GPT) of ${D[UFS_RW_LUNS]:-its boot LUN}, the disk that also holds abl,"
   echo "the bootloader itself. If both copies of that table were ever lost, the"
   echo "phone could not start its bootloader, and only Qualcomm's EDL would bring it"
   echo "back. Slot B starts once ABL takes it as bootable: mark it with"
