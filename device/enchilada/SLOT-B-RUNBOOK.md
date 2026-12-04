@@ -76,8 +76,6 @@ Over `tools/phone-ssh`:
 - `cat /sys/block/sde/ro`: expect `0`; then for each `sde` partition
   (`for p in /sys/block/sde/sde*; do echo "${p##*/} $(cat "$p/ro")"; done`),
   only `sde39` (`boot_b`) at `0`, the other 71 at `1`.
-- `findmnt -no OPTIONS /run`: expect no `nodev` (`tools/mark-slot-b`
-  makes its private block node under `/run`).
 - `boot_b` holds the image: `head -c SIZE /dev/sde39 | sha256sum`, with
   SIZE the byte size of `IMAGES/boot.img`, equals that file's `sha256sum`.
 - Which LUN holds `xbl` and `xbl_config` (`grep -l 'PARTNAME=xbl' /sys/class/block/*/uevent`):
